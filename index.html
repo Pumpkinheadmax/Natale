@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Una canzone per Natale</title>
+<meta name="claude:search" content="Un biglietto di Natale interattivo: si tocca una palla di neve, la neve si agita, le luci si accendono e compare una dedica con una canzone. Atmosfera notturna invernale.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--notte:#101a3a;--fondo:#2b2352;--neve:#f3f6ff;--oro:#ffcb6b;--bacca:#c8334f;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit;margin:0}
+html{background:var(--notte)}
+body{min-height:100vh;background:radial-gradient(120% 80% at 50% 100%,var(--fondo),var(--notte) 70%);color:var(--neve);font-family:'Great Vibes',cursive;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px 20px;text-align:center;overflow-x:hidden}
+#cielo{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+h1{font-weight:400;font-size:clamp(3.4rem,15vw,5.5rem);line-height:1.15;max-width:16ch;position:relative}
+.palla{position:relative;width:min(78vw,340px);background:none;border:0;cursor:pointer;padding:0}
+.palla canvas{display:block;width:100%;aspect-ratio:1/1.18}
+.palla:focus-visible,.btn:focus-visible{outline:3px solid var(--oro);outline-offset:6px;border-radius:24px}
+.scossa{animation:scossa .7s}
+@keyframes scossa{20%{transform:rotate(-7deg)}45%{transform:rotate(6deg)}70%{transform:rotate(-3deg)}}
+#augurio{font:400 2.7rem 'Great Vibes',cursive;position:relative;text-shadow:0 0 18px #ff8fa388}
+.btn{display:inline-flex!important;align-items:center;gap:14px;border:2px solid #e9bd62!important;border-radius:16px!important;padding:14px 34px!important;width:min(78vw,340px);justify-content:center;background:repeating-linear-gradient(177deg,#0000 0 6px,#2a120833 7px 8px),linear-gradient(100deg,#5a301d,#a8693f 40%,#6b3a23 75%,#4a2517)!important;color:#ffe9b0!important;text-shadow:0 -1px 1px #1d0b04,0 1px 0 #d9a47066;box-shadow:inset 0 0 0 4px #3a1b0e,inset 0 0 0 5px #e9bd6277,0 8px 22px #0008,0 0 28px #ffcb6b44!important}
+.btn svg{width:46px;height:42px;flex:none;filter:drop-shadow(0 1.5px 0 #d9a470aa) drop-shadow(0 -1px 0 #1d0b04)}
+.btn:active{transform:translateY(2px)}
+#dedica{display:none;position:relative;max-width:30rem}
+#dedica p{font-family:Caveat,cursive;font-size:1.75rem;line-height:1.3;min-height:6.5em}
+.btn{display:inline-block;margin-top:18px;background:var(--bacca);color:#fff;border:0;border-radius:99px;padding:15px 30px;font:600 1.05rem Fraunces,Georgia,serif;text-decoration:none;cursor:pointer;box-shadow:0 0 34px #c8334f88}
+@media (prefers-reduced-motion:reduce){.scossa{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cielo"></canvas>
+<h1>Agita</h1>
+<button class="palla" id="palla" aria-label="Agita la palla di neve"><canvas id="globo" width="600" height="708"></canvas></button>
+<div id="augurio">Buon Natale amore💕</div>
+<div id="dedica" aria-live="polite">
+  <a class="btn" id="play" target="_blank" rel="noopener" aria-label="Ascolta la tua canzone"><svg viewBox="0 0 24 22" aria-hidden="true"><path fill="#2e140a" stroke="#e9bd62" stroke-width=".8" d="M12 21C-4 11 3-2 12 6c9-8 16 5 0 15z"/></svg></a>
+</div>
+<script>
+// DA PERSONALIZZARE
+const LINK = "https://youtu.be/cSK1bwikHCg";
+
+const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const g = document.getElementById("globo").getContext("2d");
+const c = document.getElementById("cielo"), s = c.getContext("2d");
+const fiocco = () => ({x:Math.random(), y:Math.random(), r:Math.random()*2+1, v:Math.random()*.0012+.0006, f:Math.random()*6});
+const cielo = Array.from({length:90}, fiocco), dentro = Array.from({length:170}, fiocco);
+let forza = 0, luce = 0, aperto = false, t = 0;
+
+function tondo(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function forma(col,p){g.fillStyle=col;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()}
+
+// casa e albero, disegnati una volta sola
+const scena=document.createElement("canvas");scena.width=scena.height=600;
+(()=>{
+  const a=scena.getContext("2d");let n=7;const R=()=>(n=n*16807%2147483647)/2147483647;
+  const rett=(col,x,y,w,h)=>{a.fillStyle=col;a.fillRect(x,y,w,h)};
+  const poli=(col,p)=>{a.fillStyle=col;a.beginPath();p.forEach(([x,y],i)=>i?a.lineTo(x,y):a.moveTo(x,y));a.fill()};
+  const linea=(col,s,x1,y1,x2,y2)=>{a.strokeStyle=col;a.lineWidth=s;a.lineCap="round";a.beginPath();a.moveTo(x1,y1);a.lineTo(x2,y2);a.stroke()};
+  const palle=(x,y,rx,ry)=>{a.fillStyle="#f4f7ff";a.beginPath();a.ellipse(x,y,rx,ry,0,0,7);a.fill()};
+  // camino e muri in tronchi
+  rett("#6e3a34",418,278,26,60);for(let y=284;y<336;y+=9)rett("#4c2622",418,y,26,2);palle(431,277,18,6);
+  for(let y=352,i=0;y<460;y+=12,i++){const t=a.createLinearGradient(0,y,0,y+12);t.addColorStop(0,"#8a5a3b");t.addColorStop(1,"#3f2519");rett(t,300,y,140,12);for(const x of[299,441]){a.fillStyle="#a5744e";a.beginPath();a.arc(x,y+6,6,0,7);a.fill()}}
+  // tetto a tegole con neve e ghiaccioli
+  poli("#4a2a30",[[278,362],[370,274],[462,362]]);
+  poli("#f4f7ff",[[274,358],[370,264],[466,358],[454,362],[370,286],[286,362]]);
+  for(let x=282;x<=458;x+=10){const y=358-(92-Math.abs(x-370))*.8;palle(x,y-3,9,6)}
+  for(let x=306;x<438;x+=9){const y=358;poli("#cfe4ffcc",[[x-2,y],[x+2,y],[x,y+6+R()*12]])}
+  // cornici e porta con ghirlanda
+  for(const x of[316,382])rett("#e9dcc0",x,374,42,42);
+  rett("#e9dcc0",352,416,36,46);rett("#5b1f24",356,420,28,42);
+  a.strokeStyle="#2f7a52";a.lineWidth=5;a.beginPath();a.arc(370,434,8,0,7);a.stroke();rett("#d6334f",367,440,6,5);
+  // abete
+  rett("#4a2c1c",181,420,18,45);
+  for(let y=448;y>225;y-=9){
+    const w=12+(y-225)*.43;
+    for(let i=0;i<w*2.2;i++){
+      const d=R()*2-1,x=190+d*w,yy=y+Math.abs(d)*14+R()*8-4;
+      linea(["#0f3d2e","#17543d","#1f6b4b","#2c805a"][R()*4|0],2,190+d*w*.55,yy-9,x,yy+R()*5);
+    }
+    for(const d of[-1,-.55,.5,1])if(R()>.35)palle(190+d*w*.9,y+Math.abs(d)*11,5+R()*7,2.5+R()*2);
+  }
+  palle(190,463,70,9);palle(372,463,95,9);
+})();
+
+// fiocco morbido, e più neve dentro il vetro
+const fiocchetto=document.createElement("canvas");fiocchetto.width=fiocchetto.height=32;
+(()=>{const a=fiocchetto.getContext("2d"),f=a.createRadialGradient(16,16,0,16,16,16);f.addColorStop(0,"#fff");f.addColorStop(.45,"#fffffff0");f.addColorStop(1,"#fff0");a.fillStyle=f;a.fillRect(0,0,32,32)})();
+for(let i=0;i<180;i++)dentro.push(fiocco());
+
+function globo(){
+  g.clearRect(0,0,600,708);
+  g.save();g.beginPath();g.arc(300,300,270,0,7);g.clip();
+  const cie=g.createLinearGradient(0,30,0,570);cie.addColorStop(0,"#0a1230");cie.addColorStop(1,"#4a3a78");
+  g.fillStyle=cie;g.fillRect(0,0,600,600);
+  tondo(420,150,34,"#fdf3d0");tondo(436,140,32,"#151d45");
+  g.fillStyle="#e8eeff";g.beginPath();g.ellipse(300,560,330,120,0,0,7);g.fill();
+  g.drawImage(scena,0,0);
+  // finestre e fumo
+  [320,386].forEach(x=>{
+    g.shadowColor="#ffb347";g.shadowBlur=45*luce;
+    g.fillStyle="#2a2745";g.fillRect(x,378,34,34);
+    g.globalAlpha=luce;const f=g.createRadialGradient(x+17,400,2,x+17,400,30);f.addColorStop(0,"#fff1b8");f.addColorStop(1,"#e8892f");
+    g.fillStyle=f;g.fillRect(x,378,34,34);g.globalAlpha=1;g.shadowBlur=0;
+    g.fillStyle="#e9dcc0";g.fillRect(x+15,378,4,34);g.fillRect(x,393,34,4);
+  });
+  for(let i=0;i<6;i++){const k=(t*.004+i/6)%1;tondo(431+Math.sin(k*5+i)*10+k*25,272-k*110,6+k*18,`rgba(220,225,245,${.28*(1-k)*luce})`)}
+  const col=["#ffcb6b","#ff6b81","#8fd3ff"];
+  [[190,270],[170,315],[212,330],[150,375],[198,385],[238,415],[135,425],[180,428]].forEach(([x,y],i)=>{
+    g.shadowColor=col[i%3];g.shadowBlur=22*luce;
+    tondo(x,y,7,luce>.05&&Math.sin(t*.05+i*2)>-.5?col[i%3]:"#4d6b70");
+  });
+  g.shadowColor="#ffcb6b";g.shadowBlur=45*luce;tondo(190,230,11,"#ffcb6b");g.shadowBlur=0;
+  dentro.forEach(p=>{
+    const z=(p.r-1)/2, k=calmo?.25:1; // z: 0 lontano, 1 vicino
+    p.y+=p.v*(.5+z*1.3)*k;
+    p.x+=(Math.sin(t*.018+p.f)*.0007+Math.sin(t*.051+p.f*3)*.0004)*k;
+    if(forza>.02&&!calmo){ // vortice dopo la scossa
+      const dx=p.x-.5,dy=p.y-.5,a=forza*forza*(.05+z*.07);
+      p.x=.5+dx*Math.cos(a)-dy*Math.sin(a)+(Math.random()-.5)*forza*.012;
+      p.y=.5+dx*Math.sin(a)+dy*Math.cos(a)-forza*forza*.004+(Math.random()-.5)*forza*.012;
+    }
+    if(p.y>1){p.y=0;p.x=Math.random()}
+    if(p.y<0)p.y+=1;
+    p.x=(p.x+1)%1;
+    const d=(2.5+z*z*9)*(p.f>5.7?1.8:1);
+    g.globalAlpha=p.f>5.7?.45:.55+z*.45;
+    g.drawImage(fiocchetto,30+p.x*540-d,30+p.y*540-d,d*2,d*2);
+  });
+  g.globalAlpha=1;
+  g.restore();
+  // vetro e base
+  // vetro: bordo spesso, luce della finestra e riflessi
+  const disco=(x,y,r0,r1,stop)=>{const f=g.createRadialGradient(x,y,r0,300,300,r1);stop.forEach(([p,col])=>f.addColorStop(p,col));g.fillStyle=f;g.beginPath();g.arc(300,300,270,0,7);g.fill()};
+  disco(300,300,170,270,[[0,"#0000"],[.7,"#05092055"],[.92,"#9fc4ff44"],[.97,"#ffffff99"],[1,"#8fb0e855"]]);
+  disco(190,165,0,270,[[0,"#ffffff55"],[.35,"#ffffff0c"],[1,"#0000"]]);
+  const arco=(r,a,b,s,col)=>{g.strokeStyle=col;g.lineWidth=s;g.lineCap="round";g.beginPath();g.arc(300,300,r,a,b);g.stroke()};
+  g.filter="blur(3px)";
+  arco(240,3.35,4.35,20,"#ffffff88");arco(240,4.5,4.62,14,"#ffffff77");arco(250,.25,1,9,"#bcd6ff66");
+  g.filter="none";
+  g.fillStyle="#ffffffdd";g.beginPath();g.ellipse(172,160,26,13,-.75,0,7);g.fill();
+  arco(269,0,7,2,"#e3efff99");
+  // base in legno tornito
+  const legno=g.createLinearGradient(105,0,495,0);
+  [[0,"#2a160c"],[.25,"#8a5434"],[.38,"#b8794c"],[.6,"#70422a"],[1,"#24120a"]].forEach(([p,col])=>legno.addColorStop(p,col));
+  g.fillStyle="#0006";g.beginPath();g.ellipse(300,692,215,14,0,0,7);g.fill();
+  forma(legno,[[150,525],[450,525],[462,560],[495,672],[495,690],[105,690],[105,672],[138,560]]);
+  g.strokeStyle="#1d0e0766";g.lineWidth=2;
+  for(let i=0;i<9;i++){const y=575+i*12;g.beginPath();g.moveTo(135-i*3,y);g.bezierCurveTo(230,y+10,370,y-9,465+i*3,y+2);g.stroke()}
+  const oro=g.createLinearGradient(140,0,460,0);
+  [[0,"#6e4a12"],[.3,"#ffe7a3"],[.55,"#c8922f"],[.75,"#f4cd72"],[1,"#5c3c0c"]].forEach(([p,col])=>oro.addColorStop(p,col));
+  g.fillStyle=oro;g.fillRect(146,522,308,12);g.fillRect(137,558,326,11);g.fillRect(105,672,390,8);
+  // cuore inciso: ombra in alto, riflesso in basso
+  const cuore=(dy,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(300,664+dy);g.bezierCurveTo(225,618+dy,246,576+dy,275,586+dy);g.bezierCurveTo(290,590+dy,298,600+dy,300,608+dy);g.bezierCurveTo(302,600+dy,310,590+dy,325,586+dy);g.bezierCurveTo(354,576+dy,375,618+dy,300,664+dy);g.fill()};
+  cuore(3,"#b07a52");cuore(-2,"#2e170d");cuore(0,"#4a2718");
+}
+
+function ciclo(){
+  t++; forza*=.97; if(aperto) luce=Math.min(1,luce+.012);
+  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+  s.clearRect(0,0,c.width,c.height);s.fillStyle="#ffffff88";
+  cielo.forEach(p=>{if(!calmo)p.y=(p.y+p.v)%1;s.beginPath();s.arc(p.x*c.width+Math.sin(t*.02+p.f)*8,p.y*c.height,p.r,0,7);s.fill()});
+  globo(); requestAnimationFrame(ciclo);
+}
+ciclo();
+
+const palla=document.getElementById("palla"), play=document.getElementById("play");
+// avviso prima della canzone
+// il pulsante non ha nessun link: apre solo l’avviso
+play.removeAttribute("target");play.setAttribute("role","button");play.tabIndex=0;
+play.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();play.click()}};
+const avviso=document.createElement("div");
+avviso.setAttribute("role","dialog");avviso.setAttribute("aria-modal","true");
+avviso.style.cssText="position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:24px;background:#070b1dcc";
+avviso.innerHTML='<div style="max-width:24rem;padding:30px 22px;border:2px solid #e9bd62;border-radius:22px;background:#1b1f45;box-shadow:0 0 40px #ffcb6b44"><p style="font-size:2.4rem;line-height:1.3;margin-bottom:22px">Ho un ultimo regalo per te, però è necessario dartelo da vivo</p></div>';
+const vai=play.cloneNode(true);vai.removeAttribute("id");vai.removeAttribute("role");vai.href=LINK;vai.target="_blank";vai.rel="noopener";
+vai.className="";vai.textContent="✕";vai.setAttribute("aria-label","Chiudi e ascolta la canzone");
+vai.style.cssText="position:absolute;top:6px;right:8px;width:44px;height:44px;line-height:44px;color:#ffe9b0;font:400 1.5rem sans-serif;text-decoration:none";
+avviso.firstChild.style.position="relative";avviso.firstChild.style.paddingTop="52px";
+avviso.firstChild.appendChild(vai);document.body.appendChild(avviso);
+play.onclick=e=>{e.preventDefault();avviso.style.display="flex";vai.focus()};
+vai.onclick=()=>{avviso.style.display="none"};
+
+palla.onclick=()=>{
+  forza=1; palla.classList.remove("scossa"); void palla.offsetWidth; palla.classList.add("scossa");
+  if(aperto) return; aperto=true;
+  setTimeout(()=>{
+    const d=document.getElementById("dedica");
+    d.style.display="block";
+    setTimeout(()=>d.scrollIntoView({behavior:"smooth",block:"nearest"}),200);
+  },1200);
+};
+</script>
+</body>
+</html>
