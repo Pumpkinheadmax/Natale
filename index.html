@@ -172,7 +172,7 @@ play.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();play.clic
 const avviso=document.createElement("div");
 avviso.setAttribute("role","dialog");avviso.setAttribute("aria-modal","true");
 avviso.style.cssText="position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:24px;background:#070b1dcc";
-avviso.innerHTML='<div style="max-width:24rem;padding:30px 22px;border:2px solid #e9bd62;border-radius:22px;background:#1b1f45;box-shadow:0 0 40px #ffcb6b44"><p style="font-size:2.4rem;line-height:1.3;margin-bottom:22px">Ho un ultimo regalo per te, però è necessario dartelo da vivo</p></div>';
+avviso.innerHTML='<div style="max-width:24rem;padding:30px 22px;border:2px solid #e9bd62;border-radius:22px;background:#1b1f45;box-shadow:0 0 40px #ffcb6b44"><p style="font-size:2.4rem;line-height:1.3;margin-bottom:22px">Ho un ultimo regalo per te, però è necessario dartelo dal vivo</p></div>';
 const vai=play.cloneNode(true);vai.removeAttribute("id");vai.removeAttribute("role");vai.href=LINK;vai.target="_blank";vai.rel="noopener";
 vai.className="";vai.textContent="✕";vai.setAttribute("aria-label","Chiudi e ascolta la canzone");
 vai.style.cssText="position:absolute;top:6px;right:8px;width:44px;height:44px;line-height:44px;color:#ffe9b0;font:400 1.5rem sans-serif;text-decoration:none";
